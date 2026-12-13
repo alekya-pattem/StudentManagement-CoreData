@@ -4,45 +4,50 @@ struct AddStudentView: View {
     
     //MARK: - Properties
     @Environment(\.dismiss) var dismiss
-    var title                  : AddEditMode = .add
-    var button                 : AddEditMode = .add
-    @State var name            : String = ""
-    @State var mobileNumber    : String = ""
-    @State var serialNumber    : String = ""
-    var onSave                 : ((String, String, String) -> Void)?
+    var isAddEditMode               : AddEditMode = .add
+    let student                     : StudentEntity?
+    @State var name                 : String = ""
+    @State var mobileNumber         : String = ""
+    @State var serialNumber         : String = ""
+    var onSave                      : ((String, String, String) -> Void)?
     @State private var alertTitle   : String = ""
     @State private var showAlert    = false
     
     //MARK: - Body
     var body: some View {
-        VStack(spacing: 20) {
-            
-            VStack(spacing: 10) {
-                CustomTextField(placeholder: "Enter student name", text: $name)
-                CustomTextField(placeholder: "Enter mobile number", text: $mobileNumber)
-                CustomTextField(placeholder: "Enter serial number", text: $serialNumber)
-            }
-            
-            Button(action: {
-                saveBtnActn()
-                
-            }) {
-                Text(title == .add ? "Save" : "Edit")
-                    .foregroundColor(.white)
-                    .padding(5)
-                    .frame(width: 150, height: 35)
-                    .background(.blue)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.white, lineWidth: 1)
+        ScrollView {
+            VStack(spacing: 20) {
+                VStack(spacing: 16) {
+                    VStack(spacing: 8) {
+                        TitleView(title: "Student Name")
+                        CustomTextField(placeholder: "Enter student name", text: $name)
                     }
-                    .cornerRadius(8)
+                    VStack(spacing: 8) {
+                        TitleView(title: "Student Mobile number")
+                        CustomTextField(placeholder: "Enter mobile number", text: $mobileNumber, keyboardType: .phonePad)
+                    }
+                    VStack(spacing: 8) {
+                        TitleView(title: "Student Serial number")
+                        CustomTextField(placeholder: "Enter serial number", text: $serialNumber)
+                    }
+                }
+                
+                CustomButton(buttonTitle: isAddEditMode == .add ? "Save" : "Update") {
+                    saveBtnActn()
+                }
             }
-            
-            Spacer()
+            .padding(20)
         }
-        .navigationTitle(title == .add ? "Add Student" : "Edit Student")
-        .padding(20)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.gray.opacity(0.1))
+        .onAppear {
+            if isAddEditMode == .edit {
+                name = student?.name ?? ""
+                mobileNumber = student?.mobileNumber ?? ""
+                serialNumber = student?.serialNumber ?? ""
+            }
+        }
+        .navigationTitle(isAddEditMode == .add ? "Add Student" : "Update Student")
         .alert(alertTitle, isPresented: $showAlert) {
             Button("OK", role: .cancel) { }
         }
@@ -52,7 +57,7 @@ struct AddStudentView: View {
     func saveBtnActn() {
         let isValid = validations()
         if isValid {
-            onSave?(name, mobileNumber, serialNumber)
+            onSave?(name.trimmed, mobileNumber.trimmed, serialNumber.trimmed)
             dismiss()
         }else{
             showAlert = true
@@ -60,13 +65,31 @@ struct AddStudentView: View {
     }
     
     func validations() -> Bool {
-        if name.isEmpty{
+        if name.trimmed.isEmpty {
             alertTitle = "Please enter name"
-        }else if mobileNumber.isEmpty{
+            return false
+        } else if mobileNumber.trimmed.isEmpty {
             alertTitle = "Please enter mobile number"
-        }else if serialNumber.isEmpty{
+            return false
+        } else if mobileNumber.trimmed.count != 10{
+            alertTitle = "Please enter valid mobile number"
+            return false
+        } else if serialNumber.trimmed.isEmpty {
             alertTitle = "Please enter serial number"
+            return false
         }
-        return !name.isEmpty && !mobileNumber.isEmpty && !serialNumber.isEmpty
+        return true
+    }
+}
+
+//MARK: - Header
+struct TitleView: View {
+    let title: String
+    var body: some View {
+        HStack{
+            Text(title)
+                .font(.caption)
+            Spacer()
+        }
     }
 }
