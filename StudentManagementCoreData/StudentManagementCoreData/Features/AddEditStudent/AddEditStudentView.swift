@@ -32,7 +32,7 @@ struct AddStudentView: View {
                     }
                 }
                 
-                CustomButton(buttonTitle: isAddEditMode == .add ? "Save" : "Update") {
+                CustomButton(buttonTitle: isAddEditMode == .add ? "Save" : "Edit") {
                     saveBtnActn()
                 }
             }
@@ -47,7 +47,7 @@ struct AddStudentView: View {
                 serialNumber = student?.serialNumber ?? ""
             }
         }
-        .navigationTitle(isAddEditMode == .add ? "Add Student" : "Update Student")
+        .navigationTitle(isAddEditMode == .add ? "Add Student" : "Edit Student")
         .alert(alertTitle, isPresented: $showAlert) {
             Button("OK", role: .cancel) { }
         }
@@ -72,7 +72,7 @@ struct AddStudentView: View {
             alertTitle = "Please enter mobile number"
             return false
         } else if mobileNumber.trimmed.count != 10{
-            alertTitle = "Please enter valid mobile number"
+            alertTitle = "Please enter a valid mobile number"
             return false
         } else if serialNumber.trimmed.isEmpty {
             alertTitle = "Please enter serial number"
