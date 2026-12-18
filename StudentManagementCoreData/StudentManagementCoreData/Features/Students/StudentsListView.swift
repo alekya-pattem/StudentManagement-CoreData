@@ -6,55 +6,90 @@ struct StudentsListView: View {
     //MARK: - Properties
     @Environment(\.managedObjectContext) private var viewContext
     @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \StudentEntity.createdAt, ascending: true)],
-        predicate: NSPredicate(format: "isDeletedRecord == NO"),
+        sortDescriptors: [NSSortDescriptor(keyPath: \StudentEntity.createdAt, ascending: false)],
         animation: .default
     )
     private var studentList             : FetchedResults<StudentEntity>
+    @State private var selectedFilter   : StudentFilter = .active
+    @State private var scrollResetCount = 0
     @State private var studentToDelete  : StudentEntity?
     @State private var navigationPath   = NavigationPath()
     @State private var showDeleteAlert  = false
+    
+    private var filteredStudents: [StudentEntity] {
+        switch selectedFilter {
+        case .active:
+            return studentList.filter { !$0.isDeletedRecord }
+        case .deleted:
+            return studentList
+                .filter { $0.isDeletedRecord }
+                .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+        case .all:
+            return Array(studentList)
+        }
+    }
+    
+    private var emptyMessage: String {
+        selectedFilter == .deleted ? "No deleted students" : "No active students"
+    }
+    
+    private var listSubtitle: String {
+        switch selectedFilter {
+        case .active:
+            return "Active students"
+        case .deleted:
+            return "Deleted students"
+        case .all:
+            return "All students"
+        }
+    }
     
     //MARK: - Body
     var body: some View {
         NavigationStack(path: $navigationPath) {
             VStack(alignment: .leading, spacing: 20) {
                 
-                HeaderView(onHistory: {
-                    history()
-                }) {
+                HeaderView(selectedFilter: $selectedFilter) {
                     addStudent()
                 }
                 
-                if studentList.isEmpty{
-                    Text("No students added yet")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }else{
-                    List(studentList){ student in
-                        StudentRowView(student: student)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                
-                                // Delete Button
-                                Button(role: .destructive) {
-                                    deleteStudent(student)
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(listSubtitle)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(.secondary)
+                    
+                    if filteredStudents.isEmpty {
+                        Text(emptyMessage)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        List(filteredStudents) { student in
+                            StudentRowView(student: student)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    if !student.isDeletedRecord {
+                                        // Delete Button
+                                        Button(role: .destructive) {
+                                            deleteStudent(student)
+                                        } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                        
+                                        // Edit Button
+                                        Button {
+                                            editStudent(student)
+                                        } label: {
+                                            Label("Edit", systemImage: "pencil")
+                                        }
+                                        .tint(.blue)
+                                    }
                                 }
-                                
-                                // Edit Button
-                                Button {
-                                    editStudent(student)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(.blue)
-                            }
+                        }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .id("\(selectedFilter.rawValue)-\(scrollResetCount)")
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
                 }
             }
             .padding(.horizontal, 20)
@@ -68,8 +103,6 @@ struct StudentsListView: View {
                     AddStudentView(isAddEditMode: student == nil ? .add : .edit, student: student) { name, mobile, sNo in
                         saveStudent(existingStudent: student, name: name, mobile: mobile, serialNumber: sNo)
                     }
-                case .history:
-                    StudentHistoryView()
                 }
             }
             .alert("Are you sure want to delete?", isPresented: $showDeleteAlert) {
@@ -91,10 +124,6 @@ struct StudentsListView: View {
     //MARK: - Button actions
     func addStudent(){
         navigationPath.append(StudentRoute.studentAddEdit(student: nil))
-    }
-    
-    func history(){
-        navigationPath.append(StudentRoute.history)
     }
     
     //MARK: Swipe button actions
@@ -138,6 +167,10 @@ struct StudentsListView: View {
             newStudent.serialNumber = serialNumber
             newStudent.isDeletedRecord = false
             newStudent.createdAt = Date()
+            if selectedFilter == .deleted {
+                selectedFilter = .active
+            }
+            scrollResetCount += 1
         }
         saveContext()
     }

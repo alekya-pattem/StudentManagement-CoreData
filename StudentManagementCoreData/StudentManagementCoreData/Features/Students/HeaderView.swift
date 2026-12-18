@@ -3,8 +3,8 @@ import SwiftUI
 struct HeaderView: View {
     
     //MARK: - Properties
-    var onHistory   : (() -> Void)?
-    var onAdd       : (() -> Void)?
+    @Binding var selectedFilter : StudentFilter
+    var onAdd                   : (() -> Void)?
     
     //MARK: - Body
     var body: some View {
@@ -17,18 +17,22 @@ struct HeaderView: View {
             Spacer()
             
             // Secondary action
-            Button(action: {
-                onHistory?()
-            }) {
-                Text("History")
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+            Menu {
+                Picker("Filter", selection: $selectedFilter) {
+                    ForEach(StudentFilter.allCases) { filter in
+                        Text(filter.rawValue).tag(filter)
+                    }
+                }
+            } label: {
+                Image(systemName: selectedFilter == .active ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    .font(.title3)
+                    .padding(8)
                     .background(Color.white)
-                    .foregroundColor(.primary)
+                    .foregroundColor(selectedFilter == .active ? .primary : .blue)
                     .cornerRadius(10)
                     .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
             }
+            .accessibilityLabel("Filter students")
             
             // Primary action
             Button(action: {
@@ -47,5 +51,5 @@ struct HeaderView: View {
 }
 
 #Preview {
-    HeaderView()
+    HeaderView(selectedFilter: .constant(.active))
 }

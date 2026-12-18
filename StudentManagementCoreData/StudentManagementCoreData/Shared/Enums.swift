@@ -5,5 +5,12 @@ enum AddEditMode {
 
 enum StudentRoute: Hashable {
     case studentAddEdit(student: StudentEntity?)
-    case history
+}
+
+enum StudentFilter: String, CaseIterable, Identifiable {
+    case active = "Active"
+    case deleted = "Deleted"
+    case all = "All"
+
+    var id: String { rawValue }
 }

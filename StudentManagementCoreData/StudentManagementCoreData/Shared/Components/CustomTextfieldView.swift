@@ -13,8 +13,6 @@ struct CustomTextField: View {
         TextField(placeholder, text: $text)
             .frame(height: 30)
             .padding(10)
-//            .background(Color.gray.opacity(0.1))
-//            .cornerRadius(10)
             .keyboardType(keyboardType)
             .background(Color.white)
             .cornerRadius(10)
